@@ -106,7 +106,7 @@
 <body>
 <header>
   <img class="logo" src="logo_white.png" alt="MUK TOKYO">
-  <div class="ttl"><div class="t1">長野事務所 カスタマー課</div><div class="t2">在庫管理<small>v14</small></div></div>
+  <div class="ttl"><div class="t1">長野事務所 カスタマー課</div><div class="t2">在庫管理<small>v15</small></div></div>
   <select id="staff"></select>
 </header>
 <div id="appView">
@@ -162,9 +162,9 @@
 <script defer src="vendor/jsQR.js"></script>
 <script>
 /* データの出し入れは Google Apps Script（スプレッドシート「長野事務所 在庫管理（アプリ）」）が行う */
-const API = 'https://script.google.com/macros/s/AKfycbyLaQ8UHqYy1F4vcsEm8sj_kdA4UpGmzRoGv3RRUVLrSJQeS9TTzk06k-4r_uMY9pCbtw/exec';
+const API = 'https://script.google.com/macros/s/AKfycbxsQKCS2aibEtxiicwb4uLB7UU8sUaX5Cz7_fcwcZTohqD7u9tsLOMxrL71-V0lOl0U2w/exec';
 /* 新しい版があれば自動で読み直す（LINEやSafariに古い画面が残るのを防ぐ） */
-const VER = '14';
+const VER = '15';
 fetch('version.json?t=' + Date.now(), { cache: 'no-store' }).then(r => r.json()).then(j => {
   if (j && j.v && String(j.v) !== VER && sessionStorage.getItem('verTried') !== String(j.v)) {
     sessionStorage.setItem('verTried', String(j.v));
