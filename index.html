@@ -1,0 +1,654 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1">
+<title>長野 在庫</title>
+<meta name="robots" content="noindex">
+<style>
+  :root { --navy:#1f4e79; --out:#c0392b; --in:#1e7e34; --cnt:#7d3c98; --bg:#f4f6f8; --line:#d9dee3; }
+  * { box-sizing:border-box; }
+  body { margin:0; font-family:"Hiragino Sans","Meiryo UI",Meiryo,sans-serif; background:var(--bg); color:#222; font-size:16px; }
+  header { position:sticky; top:0; z-index:10; background:var(--navy); color:#fff; padding:8px 10px; display:flex; gap:8px; align-items:center; }
+  header h1 { font-size:17px; margin:0; flex:1; white-space:nowrap; }
+  header select { font-size:15px; padding:6px; border-radius:6px; border:0; max-width:40vw; }
+  header button { background:#fff2; color:#fff; border:1px solid #fff8; border-radius:6px; padding:6px 10px; font-size:14px; }
+  nav { display:flex; background:#fff; border-bottom:1px solid var(--line); position:sticky; top:48px; z-index:9; }
+  nav button { flex:1; border:0; background:none; padding:12px 0; font-size:15px; font-weight:bold; color:#666; border-bottom:4px solid transparent; }
+  nav button.on[data-t="出庫"] { color:var(--out); border-color:var(--out); }
+  nav button.on[data-t="入庫"] { color:var(--in); border-color:var(--in); }
+  nav button.on[data-t="棚卸"] { color:var(--cnt); border-color:var(--cnt); }
+  nav button.on[data-t="在庫"], nav button.on[data-t="履歴"] { color:var(--navy); border-color:var(--navy); }
+  main { padding:10px; padding-bottom:120px; }
+  .row { display:flex; gap:8px; align-items:center; }
+  .scanbtn { width:100%; font-size:19px; font-weight:bold; padding:16px; border-radius:10px; border:0; color:#fff; margin-bottom:10px; }
+  input[type=text], input[type=search], input[type=number], select.f { width:100%; font-size:17px; padding:10px; border:1px solid var(--line); border-radius:8px; background:#fff; }
+  .sugg { background:#fff; border:1px solid var(--line); border-radius:8px; margin-top:4px; max-height:50vh; overflow:auto; }
+  .sugg div { padding:10px; border-bottom:1px solid #eee; }
+  .sugg div:active { background:#eef; }
+  .card { background:#fff; border-radius:10px; padding:10px; margin:8px 0; box-shadow:0 1px 2px #0001; }
+  .nm { font-weight:bold; }
+  .sub { font-size:13px; color:#666; }
+  .qty { display:flex; align-items:center; gap:6px; }
+  .qty button { width:46px; height:46px; font-size:24px; border-radius:8px; border:1px solid var(--line); background:#fafafa; }
+  .qty input { width:80px; text-align:center; font-size:22px; font-weight:bold; padding:6px; }
+  .del { border:0; background:none; color:#999; font-size:22px; padding:4px 8px; }
+  .submit { position:fixed; left:0; right:0; bottom:0; padding:10px; background:#fff; border-top:1px solid var(--line); z-index:8; }
+  .submit button { width:100%; font-size:20px; font-weight:bold; padding:16px; border:0; border-radius:10px; color:#fff; }
+  .submit button:disabled { background:#bbb !important; }
+  .badge { display:inline-block; font-size:12px; padding:2px 6px; border-radius:4px; margin-left:4px; vertical-align:middle; }
+  .b-minus { background:#f4cccc; color:#900; } .b-order { background:#fce5cd; color:#a50; } .b-none { background:#fff2cc; color:#860; }
+  .stock { font-size:24px; font-weight:bold; text-align:right; min-width:60px; }
+  .diff { font-weight:bold; }
+  .empty { text-align:center; color:#999; padding:30px 0; }
+  .hist .cancel { opacity:.45; text-decoration:line-through; }
+  .tag { display:inline-block; color:#fff; border-radius:4px; padding:1px 6px; font-size:13px; font-weight:bold; }
+  .modal { position:fixed; inset:0; background:#0008; z-index:50; display:none; align-items:flex-end; justify-content:center; }
+  .modal.show { display:flex; }
+  .sheet { background:#fff; width:100%; max-width:560px; border-radius:14px 14px 0 0; padding:16px; max-height:92vh; overflow:auto; }
+  .sheet h2 { margin:0 0 8px; font-size:18px; }
+  .big3 { display:grid; grid-template-columns:1fr 1fr 1fr; gap:8px; margin-top:12px; }
+  .big3 button { padding:18px 0; font-size:19px; font-weight:bold; color:#fff; border:0; border-radius:10px; }
+  .btn2 { display:flex; gap:8px; margin-top:12px; }
+  .btn2 button { flex:1; padding:14px; font-size:17px; border-radius:10px; border:1px solid var(--line); background:#fff; }
+  .btn2 button.pri { background:var(--navy); color:#fff; border:0; }
+  #scanner { position:fixed; inset:0; background:#000; z-index:60; display:none; flex-direction:column; }
+  #scanner.show { display:flex; }
+  #scanner video { flex:1; width:100%; object-fit:cover; }
+  #scanner .bar { padding:12px; display:flex; gap:8px; background:#000; }
+  #scanner .bar button { flex:1; padding:14px; font-size:16px; border-radius:8px; border:0; }
+  #scanner .msg { color:#fff; text-align:center; padding:8px; font-size:15px; }
+  #scanner .frame { position:absolute; left:50%; top:42%; width:min(70vw,45vh); height:min(70vw,45vh); transform:translate(-50%,-50%); border:3px solid #0f0; border-radius:10px; pointer-events:none; }
+  #toast { position:fixed; left:50%; top:70px; transform:translateX(-50%); background:#222d; color:#fff; padding:10px 16px; border-radius:20px; z-index:70; display:none; font-size:15px; max-width:90vw; }
+  #loading { position:fixed; inset:0; background:#fff8; z-index:80; display:flex; align-items:center; justify-content:center; font-size:18px; }
+  /* 棚札 */
+  #labelView { display:none; }
+  .lb-tools { position:sticky; top:48px; background:#fff; padding:10px; border-bottom:1px solid var(--line); display:flex; gap:8px; flex-wrap:wrap; align-items:center; z-index:5; }
+  .lb-list label { display:flex; gap:8px; padding:8px 10px; border-bottom:1px solid #eee; background:#fff; align-items:center; }
+  .lb-list input { width:22px; height:22px; }
+  #printArea { display:none; }
+  #preview { display:none; position:fixed; inset:0; z-index:40; background:#888; overflow:auto; }
+  #preview.show { display:block; }
+  #preview .pbar { position:sticky; top:0; background:#fff; padding:10px; display:flex; gap:8px; align-items:center; border-bottom:1px solid var(--line); }
+  #preview .pbar button { padding:10px 16px; font-size:16px; border-radius:8px; border:1px solid var(--line); background:#fff; }
+  #preview .pbar button.pri { background:var(--navy); color:#fff; border:0; }
+  #preview .paper { background:#fff; width:210mm; margin:12px auto; padding:8mm; box-shadow:0 2px 8px #0004; }
+  .lbl { width:90mm; height:55mm; border:1px dashed #999; padding:3mm; display:inline-flex; gap:3mm; page-break-inside:avoid; vertical-align:top; margin:0 1mm 2mm 0; overflow:hidden; }
+  .lbl .qr { width:44mm; height:44mm; flex:none; }
+  .lbl .qr img, .lbl .qr svg { width:44mm; height:44mm; }
+  .lbl .tx { flex:1; display:flex; flex-direction:column; min-width:0; }
+  .lbl .t1 { font-size:13pt; font-weight:bold; line-height:1.25; }
+  .lbl .t2 { font-size:12pt; margin-top:1mm; }
+  .lbl .t3 { font-size:10pt; color:#333; margin-top:auto; font-family:monospace; }
+  .lbl .t4 { font-size:8pt; color:#555; }
+  @media print {
+    @page { size:A4; margin:8mm; }
+    body { background:#fff; }
+    body > *:not(#printArea) { display:none !important; }
+    #preview { display:none !important; }
+    #printArea { display:block !important; }
+  }
+</style>
+</head>
+<body>
+<header>
+  <h1>長野 在庫</h1>
+  <select id="staff"></select>
+  <button onclick="openLabels()">棚札</button>
+</header>
+<div id="appView">
+  <nav id="tabs">
+    <button data-t="出庫">出庫</button>
+    <button data-t="入庫">入庫</button>
+    <button data-t="棚卸">棚卸</button>
+    <button data-t="在庫">在庫</button>
+    <button data-t="履歴">履歴</button>
+  </nav>
+  <main id="main"></main>
+  <div class="submit" id="submitBar"><button id="submitBtn" onclick="submit()">登録</button></div>
+</div>
+
+<div id="labelView">
+  <div class="lb-tools">
+    <button class="btn" onclick="closeLabels()">← 戻る</button>
+    <select id="lbCat" class="f" style="width:auto" onchange="renderLabels()"></select>
+    <button onclick="lbAll(true)">全選択</button>
+    <button onclick="lbAll(false)">全解除</button>
+    <button style="background:var(--navy);color:#fff;border:0;border-radius:6px;padding:8px 14px" onclick="printLabels()">印刷プレビュー</button>
+    <span class="sub">A4に10枚（90×55mm）。在庫カードの所に貼ってください。</span>
+  </div>
+  <div class="lb-list" id="lbList"></div>
+</div>
+<div id="printArea"></div>
+<div id="preview">
+  <div class="pbar">
+    <button onclick="$('preview').classList.remove('show')">← 戻る</button>
+    <button class="pri" onclick="window.print()">この内容で印刷</button>
+    <span class="sub" id="pvInfo"></span>
+  </div>
+  <div class="paper" id="pvPaper"></div>
+</div>
+
+<div class="modal" id="modal" onclick="if(event.target===this)closeModal()"><div class="sheet" id="sheet"></div></div>
+
+<div id="scanner">
+  <video id="video" playsinline muted></video>
+  <div class="frame"></div>
+  <div class="msg" id="scanMsg">バーコード・QRを枠に合わせてください</div>
+  <div class="bar">
+    <button onclick="photoScan()">写真で読む</button>
+    <button onclick="stopScan()" style="background:#c0392b;color:#fff">閉じる</button>
+  </div>
+</div>
+<input type="file" id="photo" accept="image/*" capture="environment" style="display:none" onchange="onPhoto(this)">
+<div id="toast"></div>
+<div id="loading">読み込み中…</div>
+
+<script defer src="vendor/zxing.min.js"></script>
+<script defer src="vendor/qrcode.js"></script>
+<script defer src="vendor/jsQR.js"></script>
+<script>
+/* データの出し入れは Google Apps Script（スプレッドシート「長野事務所 在庫管理（アプリ）」）が行う */
+const API = 'https://script.google.com/macros/s/AKfycbyLaQ8UHqYy1F4vcsEm8sj_kdA4UpGmzRoGv3RRUVLrSJQeS9TTzk06k-4r_uMY9pCbtw/exec';
+const INIT = { code: new URLSearchParams(location.search).get('item') || '', url: location.origin + location.pathname };
+const COLOR = { '出庫':'var(--out)', '入庫':'var(--in)', '棚卸':'var(--cnt)' };
+let D = null;
+let tab = '出庫';
+let query = '';
+let stockCat = '';
+let carts = load('carts', { '出庫':[], '入庫':[], '棚卸':[] });
+let meta = load('meta', { '出庫': { reason:'交換品の発送', inq:'', note:'' }, '入庫': { reason:'補充入荷', inq:'', note:'' } });
+let histQ = '';
+function isBad(t) { return t !== '棚卸' && D && D.badReasons.indexOf(meta[t].reason) >= 0; }
+function setMeta(k, v) { meta[tab][k] = v; save('meta', meta); if (k === 'reason') render(); }
+
+function load(k, d) { try { const v = JSON.parse(localStorage.getItem('nz_' + k)); return v == null ? d : v; } catch (e) { return d; } }
+function save(k, v) { try { localStorage.setItem('nz_' + k, JSON.stringify(v)); } catch (e) {} }
+function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;' }[c])); }
+function $(id) { return document.getElementById(id); }
+function toast(m, ms) { const t = $('toast'); t.textContent = m; t.style.display = 'block'; clearTimeout(toast.t); toast.t = setTimeout(() => t.style.display = 'none', ms || 2200); }
+function busy(on) { $('loading').style.display = on ? 'flex' : 'none'; }
+function prod(code) { return D && D.products.find(p => p.code === code); }
+function label(p) { return p.name + (p.color ? '（' + p.color + '）' : ''); }
+
+/* サーバー呼び出し。最初の引数に暗証番号を付ける */
+function call(fn, arg, arg2) {
+  busy(true);
+  return new Promise((res, rej) => {
+    const fail = e => {
+      busy(false);
+      const m = String(e && e.message || e);
+      if (m.indexOf('PIN_NG') >= 0) { save('pin', ''); askPin('暗証番号がちがいます'); }
+      else if (m.indexOf('PIN_LOCK') >= 0) { save('pin', ''); askPin('まちがいが続いたため、ロックしています。管理部に連絡してください'); }
+      else toast('エラー：' + m, 4000);
+      rej(e);
+    };
+    // text/plain で送る（Apps Script は CORS の事前確認に答えられないため）
+    fetch(API, { method: 'POST', body: JSON.stringify({ fn: fn, pin: load('pin', ''), a: arg, b: arg2 }) })
+      .then(r => r.json())
+      .then(r => { if (!r.ok) throw new Error(r.error); busy(false); res(r.data); })
+      .catch(e => fail(String(e && e.message || e).indexOf('Failed to fetch') >= 0 || String(e).indexOf('Load failed') >= 0 ? new Error('通信できませんでした。電波の良い所でもう一度お試しください') : e));
+  });
+}
+
+/* ── 暗証番号 ── */
+function askPin(msg) {
+  busy(false);   // 「読み込み中」の幕が暗証番号の画面を隠さないように
+  openModal('<h2>暗証番号を入れてください</h2>' +
+    (msg ? '<p style="color:#c0392b;font-weight:bold">' + esc(msg) + '</p>' : '<p class="sub">最初の1回だけです。このスマホでは次から入力不要です。</p>') +
+    '<input type="tel" id="pinIn" inputmode="numeric" maxlength="6" autocomplete="off" style="font-size:32px;text-align:center;letter-spacing:10px" placeholder="••••••">' +
+    '<div class="btn2"><button class="pri" onclick="submitPin()">OK</button></div>' +
+    '<p class="sub">暗証番号は管理部またはカスタマーリレーション課の方に聞いてください。</p>');
+  $('modal').onclick = null;   // 外側を押しても閉じない
+  setTimeout(() => { const i = $('pinIn'); if (i) i.focus(); }, 100);
+}
+function submitPin() {
+  const v = ($('pinIn').value || '').trim();
+  if (!/^\d{6}$/.test(v)) { toast('数字6ケタで入れてください'); return; }
+  save('pin', v);
+  closeModal();
+  start();
+}
+
+/* ── 起動 ── */
+function start() {
+  if (!load('pin', '')) { askPin(''); return; }
+  call('getData').then(onStart, () => {});
+}
+start();
+function onStart(d) {
+  D = d;
+  $('modal').onclick = function (ev) { if (ev.target === this) closeModal(); };
+  const sel = $('staff');
+  sel.innerHTML = '<option value="">担当者を選択</option>' + D.staff.map(s => '<option>' + esc(s) + '</option>').join('');
+  sel.value = load('staff', '');
+  sel.onchange = () => save('staff', sel.value);
+  document.querySelectorAll('#tabs button').forEach(b => b.onclick = () => setTab(b.dataset.t));
+  setTab(load('tab', '出庫'));
+  if (INIT.code) { openItem(parseCode(INIT.code)); history.replaceState(null, '', INIT.url); }
+}
+
+function setTab(t) {
+  tab = t; save('tab', t); query = '';
+  document.querySelectorAll('#tabs button').forEach(b => b.classList.toggle('on', b.dataset.t === t));
+  render();
+}
+
+/* ── 描画 ── */
+function render() {
+  const m = $('main');
+  const entry = ['出庫', '入庫', '棚卸'].indexOf(tab) >= 0;
+  $('submitBar').style.display = entry ? 'block' : 'none';
+  if (entry) m.innerHTML = renderEntry();
+  else if (tab === '在庫') m.innerHTML = renderStock();
+  else m.innerHTML = renderHist();
+  if (entry) {
+    const b = $('submitBtn');
+    const n = carts[tab].length;
+    b.style.background = COLOR[tab];
+    b.textContent = n ? tab + 'を登録（' + n + '品目）' : tab + 'する品目を追加してください';
+    b.disabled = !n;
+  }
+}
+
+function renderEntry() {
+  const c = carts[tab];
+  let h = '<button class="scanbtn" style="background:' + COLOR[tab] + '" onclick="startScan()">📷 バーコード・QRを読む</button>' +
+    '';
+  h += '<input type="search" id="q" placeholder="または品名・コードで検索" value="' + esc(query) + '" oninput="onQuery(this.value)">';
+  h += '<div id="sugg"></div>';
+  if (tab === '棚卸') h += '<p class="sub">数えた<b>実数</b>（良品）を入れてください。帳簿との差は自動で記録されます。1品目ずつ・何日かに分けて登録して大丈夫です。</p>' + countTodo();
+  if (!c.length) h += '<div class="empty">品目がまだありません</div>';
+  c.forEach((l, i) => {
+    const p = prod(l.code) || { name: l.code, color: '', stock: 0, loc: '' };
+    let extra = '';
+    if (tab === '棚卸') {
+      const d = l.qty === '' ? null : Number(l.qty) - p.stock;
+      extra = '<div class="sub">帳簿 ' + p.stock + (d == null ? '' : ' → 差異 <span class="diff" style="color:' + (d === 0 ? '#1e7e34' : '#c00') + '">' + (d > 0 ? '+' : '') + d + '</span>') + '</div>';
+    } else {
+      const bad = isBad(tab), base = bad ? (p.bad || 0) : p.stock;
+      const after = tab === '出庫' ? base - Number(l.qty || 0) : base + Number(l.qty || 0);
+      extra = '<div class="sub">' + (bad ? '不良在庫' : '現在') + ' ' + base + ' → 登録後 <b' + (after < 0 ? ' style="color:#c00"' : '') + '>' + after + '</b></div>';
+    }
+    h += '<div class="card"><div class="row"><div style="flex:1"><div class="nm">' + esc(label(p)) + '</div>' +
+      '<div class="sub">' + esc(l.code) + (p.loc ? '　' + esc(p.loc) : '') + '</div>' + extra + '</div>' +
+      '<button class="del" onclick="delLine(' + i + ')">✕</button></div>' +
+      '<div class="qty" style="margin-top:6px"><button onclick="step(' + i + ',-1)">−</button>' +
+      '<input type="number" inputmode="numeric" min="0" value="' + esc(l.qty) + '" placeholder="' + (tab === '棚卸' ? '実数' : '') + '" onchange="setQty(' + i + ',this.value)">' +
+      '<button onclick="step(' + i + ',1)">＋</button>' +
+      (p.irisu ? '<button style="width:auto;padding:0 10px;font-size:14px" onclick="step(' + i + ',' + p.irisu + ')">＋1箱(' + p.irisu + ')</button>' : '') +
+      '</div></div>';
+  });
+  if (tab !== '棚卸') {
+    const mt = meta[tab];
+    h += '<div class="card"><label class="sub">理由</label><select class="f" onchange="setMeta(\'reason\',this.value)">' +
+      D.reasons[tab].map(r => '<option' + (r === mt.reason ? ' selected' : '') + '>' + esc(r) + '</option>').join('') + '</select>' +
+      (isBad(tab) ? '<div class="sub" style="color:#a50">※不良在庫として記録します（出荷できる在庫は増減しません）</div>' : '') +
+      '<label class="sub" style="display:block;margin-top:8px">問い合わせID</label>' +
+      '<input type="text" inputmode="numeric" placeholder="例：016898（複数は / で区切る）" value="' + esc(mt.inq) + '" oninput="setMeta(\'inq\',this.value)">' +
+      '<label class="sub" style="display:block;margin-top:8px">メモ</label>' +
+      '<input type="text" placeholder="例：温度不良、誤送品 など" value="' + esc(mt.note) + '" oninput="setMeta(\'note\',this.value)"></div>';
+  }
+  return h;
+}
+
+/* 少しずつ棚卸：今月の進み具合と、まだ数えていない品目（保管場所順） */
+function thisMonth() { const d = new Date(); return d.getFullYear() + '/' + ('0' + (d.getMonth() + 1)).slice(-2); }
+function countTodo() {
+  const ym = thisMonth();
+  const done = D.products.filter(p => p.lastCount && p.lastCount.indexOf(ym) === 0).length;
+  const inCart = {}; carts['棚卸'].forEach(l => inCart[l.code] = 1);
+  const todo = D.products.filter(p => p.needCount && !inCart[p.code])
+    .sort((a, b) => (a.loc || '〇').localeCompare(b.loc || '〇', 'ja') || a.name.localeCompare(b.name, 'ja'));
+  const total = done + todo.length + Object.keys(inCart).length;
+  const pct = total ? Math.round(done / total * 100) : 100;
+  let h = '<div class="card"><div class="row"><b style="flex:1">今月の棚卸</b><span>済 <b>' + done + '</b> ／ 残り <b style="color:' + (todo.length ? '#c00' : '#1e7e34') + '">' + todo.length + '</b> 品目</span></div>' +
+    '<div style="height:8px;background:#eee;border-radius:4px;margin:6px 0"><div style="height:8px;width:' + pct + '%;background:var(--cnt);border-radius:4px"></div></div>' +
+    '<div class="sub">前回の棚卸から動きのない品目は数えなくてOKです（一覧に出ません）。</div>';
+  if (todo.length) {
+    h += '<details' + (todo.length <= 15 ? ' open' : '') + '><summary style="padding:8px 0;font-weight:bold">まだの品目を見る（保管場所順）</summary>' +
+      todo.map(p => '<div class="row" style="padding:8px 0;border-top:1px solid #eee" onclick="addLine(\'' + esc(p.code) + '\')">' +
+        '<div style="flex:1">' + esc(label(p)) + '<div class="sub">' + esc(p.loc || '保管場所未設定') + '　帳簿 ' + p.stock + (p.lastCount ? '　前回 ' + p.lastCount : '　未棚卸') + '</div></div>' +
+        '<span style="color:var(--cnt);font-weight:bold">＋数える</span></div>').join('') + '</details>';
+  } else h += '<div style="color:#1e7e34;font-weight:bold;margin-top:4px">今月の棚卸は完了です ✓</div>';
+  return h + '</div>';
+}
+
+function renderStock() {
+  const cats = [''].concat(D.cats);
+  let h = '<input type="search" id="q" placeholder="品名・色・コードで絞り込み" value="' + esc(query) + '" oninput="query=this.value;drawStockList()">';
+  h += '<div class="row" style="margin:8px 0;flex-wrap:wrap">' + cats.map(c =>
+    '<button onclick="stockCat=\'' + c + '\';render()" style="padding:6px 12px;border-radius:16px;border:1px solid var(--line);background:' + (stockCat === c ? 'var(--navy);color:#fff' : '#fff') + '">' + (c || 'すべて') + '</button>').join('') + '</div>';
+  const nMinus = D.products.filter(p => p.stock < 0).length, nOrder = D.products.filter(p => p.status === '要発注').length;
+  if (nMinus || nOrder) h += '<div class="sub">' + (nMinus ? '<span class="badge b-minus">マイナス ' + nMinus + '件</span>' : '') + (nOrder ? '<span class="badge b-order">要発注 ' + nOrder + '件</span>' : '') + '</div>';
+  h += '<div id="stockList">' + stockList() + '</div>';
+  return h;
+}
+function drawStockList() { $('stockList').innerHTML = stockList(); }
+function stockList() {
+  const q = query.trim().toLowerCase();
+  const list = D.products.filter(p => (!stockCat || p.cat === stockCat) && (!q || (p.name + p.color + p.code + p.model + p.loc + ' ' + (p.smile || '')).toLowerCase().indexOf(q) >= 0));
+  if (!list.length) return '<div class="empty">該当なし</div>';
+  return list.map(p => '<div class="card row" onclick="openItem(\'' + esc(p.code) + '\')"><div style="flex:1"><div class="nm">' + esc(label(p)) + badge(p) + '</div>' +
+    '<div class="sub">' + (p.smile ? '品番 ' + esc(p.smile) + '　' : '') + esc(p.code) + (p.loc ? '　' + esc(p.loc) : '') + (p.lastCount ? '　棚卸 ' + p.lastCount : '') + (p.bad ? '　<span style="color:#a50">不良 ' + p.bad + '</span>' : '') + '</div></div>' +
+    '<div class="stock" style="color:' + (p.stock < 0 ? '#c00' : '#222') + '">' + p.stock + '</div></div>').join('');
+}
+function badge(p) {
+  if (!p.status) return p.needCount ? '<span class="badge" style="background:#f3e8f8;color:var(--cnt)">要棚卸</span>' : '';
+  const c = p.stock < 0 ? 'b-minus' : p.status === '要発注' ? 'b-order' : 'b-none';
+  return '<span class="badge ' + c + '">' + esc(p.status) + '</span>';
+}
+
+function renderHist() {
+  return '<input type="search" placeholder="問い合わせID・品名・担当者で検索" value="' + esc(histQ) + '" oninput="histQ=this.value;$(\'histList\').innerHTML=histList()">' +
+    '<div id="histList">' + histList() + '</div>';
+}
+function histList() {
+  const q = histQ.trim().toLowerCase();
+  const list = D.history.filter(g => !q || (g.inq + g.staff + g.reason + g.note + g.lines.map(l => l.name + l.color).join('')).toLowerCase().indexOf(q) >= 0);
+  if (!list.length) return '<div class="empty">' + (q ? '該当なし' : 'まだ登録がありません') + '</div>';
+  return '<div class="hist">' + list.map(g => '<div class="card' + (g.cancel ? ' cancel' : '') + '">' +
+    '<div class="row"><span class="tag" style="background:' + (COLOR[g.type] || '#666') + '">' + esc(g.type) + '</span>' +
+    '<span class="sub" style="flex:1">' + esc(g.ts) + '　' + esc(g.staff) + (g.cancel ? '　（取消済）' : '') + '</span>' +
+    (g.cancel ? '' : '<button onclick="askCancel(\'' + esc(g.id) + '\')" style="border:1px solid var(--line);background:#fff;border-radius:6px;padding:6px 10px">取消</button>') + '</div>' +
+    g.lines.map(l => '<div>' + esc(l.name) + (l.color ? '（' + esc(l.color) + '）' : '') + '　<b>' +
+      (g.type === '棚卸' ? '実数 ' + l.actual + '（差 ' + (l.qty > 0 ? '+' : '') + l.qty + '）' : Math.abs(l.qty)) + '</b>' +
+      (l.kind === '不良' ? '<span class="badge b-order">不良</span>' : '') + '</div>').join('') +
+    ((g.reason || g.inq || g.note) ? '<div class="sub">' + [g.reason, g.inq ? 'ID ' + g.inq : '', g.note].filter(x => x).map(esc).join('　') + '</div>' : '') +
+    '</div>').join('') + '</div>';
+}
+
+/* ── 検索 ── */
+function onQuery(v) {
+  query = v;
+  const q = v.trim().toLowerCase();
+  const s = $('sugg');
+  if (!q) { s.innerHTML = ''; return; }
+  const exact = D.products.find(p => p.code.toLowerCase() === q);
+  if (exact) { addLine(exact.code); return; }
+  const list = D.products.filter(p => (p.name + p.color + p.code + p.model + ' ' + (p.smile || '')).toLowerCase().indexOf(q) >= 0).slice(0, 30);
+  s.innerHTML = '<div class="sugg">' + (list.length ? list.map(p => '<div onclick="addLine(\'' + esc(p.code) + '\')">' + esc(label(p)) +
+    ' <span class="sub">' + esc(p.code) + '　在庫 ' + p.stock + '</span></div>').join('') :
+    '<div onclick="openRegister(\'\')">見つかりません。<b>新しく登録する</b></div>') + '</div>';
+}
+
+/* ── カート ── */
+function addLine(code, qty) {
+  const p = prod(code);
+  if (!p) { openRegister(code); return; }
+  const c = carts[tab];
+  const ex = c.find(l => l.code === code);
+  if (ex) { if (tab !== '棚卸') ex.qty = Number(ex.qty || 0) + (qty || 1); }
+  else c.push({ code: code, qty: tab === '棚卸' ? '' : (qty || 1) });
+  save('carts', carts);
+  query = '';
+  toast(label(p) + ' を追加' + (tab !== '棚卸' && p.needCount ? '（要棚卸：ついでに数えてください）' : ''), p.needCount ? 3500 : 2200);
+  render();
+}
+function delLine(i) { carts[tab].splice(i, 1); save('carts', carts); render(); }
+function step(i, d) { const l = carts[tab][i]; l.qty = Math.max(tab === '棚卸' ? 0 : 1, Number(l.qty || 0) + d); save('carts', carts); render(); }
+function setQty(i, v) { carts[tab][i].qty = v === '' ? '' : Math.max(0, Math.round(Number(v))); save('carts', carts); render(); }
+
+function submit() {
+  const staff = $('staff').value;
+  if (!staff) { toast('右上で担当者を選んでください', 3000); $('staff').focus(); return; }
+  const lines = carts[tab];
+  if (lines.some(l => l.qty === '' || (tab !== '棚卸' && !(Number(l.qty) > 0)))) { toast('数が入っていない品目があります', 3000); return; }
+  if (tab === '出庫') {
+    const bad = isBad('出庫');
+    const neg = lines.filter(l => { const p = prod(l.code); return p && (bad ? (p.bad || 0) : p.stock) - Number(l.qty) < 0; });
+    if (neg.length && !submit.ok) {
+      openModal('<h2>在庫がマイナスになります</h2><p>' + neg.map(l => esc(label(prod(l.code)))).join('<br>') +
+        '</p><p class="sub">入庫の登録漏れの可能性があります。このまま出庫を登録してよいですか？</p>' +
+        '<div class="btn2"><button onclick="closeModal()">やめる</button><button class="pri" onclick="submit.ok=true;closeModal();submit()">登録する</button></div>');
+      return;
+    }
+  }
+  submit.ok = false;
+  const t = tab;
+  const mt = meta[t] || {};
+  call('submitEntry', { type: t, staff: staff, inq: mt.inq || '', reason: mt.reason || '', note: mt.note || '', lines: lines.map(l => ({ code: l.code, qty: Number(l.qty) })) }).then(d => {
+    D = d; carts[t] = []; save('carts', carts);
+    if (meta[t]) { meta[t].inq = ''; meta[t].note = ''; save('meta', meta); }
+    toast(t + 'を登録しました ✓', 2500);
+    if (navigator.vibrate) navigator.vibrate(80);
+    render();
+  });
+}
+
+/* ── 品目パネル（QRから開いたとき・在庫一覧から） ── */
+function parseCode(s) {
+  s = String(s || '').trim();
+  const m = s.match(/[?&](?:item|c)=([^&#]+)/);   // 棚札QR（…/exec?item=コード）からコードを取り出す
+  return m ? decodeURIComponent(m[1]) : s;
+}
+function openItem(code) {
+  const p = prod(code);
+  if (!p) { openRegister(code); return; }
+  openModal('<h2>' + esc(label(p)) + badge(p) + '</h2>' +
+    '<div class="sub">' + (p.smile ? '品番 ' + esc(p.smile) + '　' : '') + esc(p.code) + (p.model ? '　' + esc(p.model) : '') + (p.loc ? '　' + esc(p.loc) : '') + '</div>' +
+    '<div style="font-size:15px;margin-top:10px">現在庫 <span style="font-size:34px;font-weight:bold">' + p.stock + '</span>' +
+    (p.irisu ? ' <span class="sub">（入数 ' + p.irisu + '）</span>' : '') +
+    (p.bad ? '　<span style="color:#a50">不良 ' + p.bad + '</span>' : '') + '</div>' +
+    '<div class="sub">最終入出庫 ' + (p.lastMove || '−') + '　最終棚卸 ' + (p.lastCount || '−') + '</div>' +
+    (p.memo ? '<div class="sub">メモ：' + esc(p.memo) + '</div>' : '') +
+    (p.needCount ? '<div style="margin-top:10px;padding:8px;border-radius:8px;background:#f3e8f8;color:var(--cnt);font-weight:bold">今月まだ棚卸していません。ついでに数えて「棚卸」で実数を入れてください。</div>' : '') +
+    '<div class="big3">' + ['出庫', '入庫', '棚卸'].map(t => '<button style="background:' + COLOR[t] + '" onclick="closeModal();setTab(\'' + t + '\');addLine(\'' + esc(p.code) + '\')">' + t + '</button>').join('') + '</div>' +
+    '<div class="btn2"><button onclick="closeModal()">閉じる</button></div>');
+}
+
+/* ── 新規登録 ── */
+function openRegister(code) {
+  const isJan = /^\d{8,14}$/.test(code || '');
+  openModal('<h2>新しい品目を登録</h2>' +
+    (code ? '<div class="sub">読み取ったコード：' + esc(code) + '（未登録）</div>' : '') +
+    '<p class="sub">JANがない物（蓋・レシピ・資材など）は、コード欄を空欄にすると管理コードが自動で付きます。登録後、棚札を印刷して置き場所に貼ってください。</p>' +
+    '<label class="sub">JAN／管理コード</label><input type="text" id="r_code" value="' + esc(code || '') + '" placeholder="空欄で自動採番">' +
+    '<label class="sub">分類</label><select class="f" id="r_cat">' + D.cats.map(c => '<option' + ((isJan ? '商品' : '蓋') === c ? ' selected' : '') + '>' + c + '</option>').join('') + '</select>' +
+    '<label class="sub">品名 *</label><input type="text" id="r_name" placeholder="例：レンジメート ワイド（蓋）">' +
+    '<label class="sub">色</label><input type="text" id="r_color">' +
+    '<label class="sub">型番</label><input type="text" id="r_model">' +
+    '<div class="row"><div style="flex:1"><label class="sub">入数</label><input type="number" id="r_irisu"></div>' +
+    '<div style="flex:2"><label class="sub">保管場所</label><input type="text" id="r_loc"></div></div>' +
+    '<div class="btn2"><button onclick="closeModal()">やめる</button><button class="pri" onclick="doRegister()">登録</button></div>');
+}
+function doRegister() {
+  const v = id => $(id).value.trim();
+  if (!v('r_name')) { toast('品名を入れてください'); return; }
+  call('registerProduct', { code: v('r_code'), cat: v('r_cat'), name: v('r_name'), color: v('r_color'), model: v('r_model'), irisu: v('r_irisu'), loc: v('r_loc') }).then(d => {
+    D = d; closeModal(); toast('登録しました：' + d.newCode, 3000);
+    if (['出庫', '入庫', '棚卸'].indexOf(tab) >= 0) addLine(d.newCode); else render();
+  });
+}
+
+/* ── 取消 ── */
+function askCancel(id) {
+  openModal('<h2>この登録を取消しますか？</h2><p class="sub">取消した登録は履歴に残り、在庫の計算から外れます。</p>' +
+    '<div class="btn2"><button onclick="closeModal()">やめる</button><button class="pri" style="background:#c0392b" onclick="doCancel(\'' + esc(id) + '\')">取消する</button></div>');
+}
+function doCancel(id) {
+  const staff = $('staff').value;
+  if (!staff) { closeModal(); toast('右上で担当者を選んでください', 3000); return; }
+  call('cancelEntry', id, staff).then(d => { D = d; closeModal(); toast('取消しました'); render(); });
+}
+
+function openModal(h) { $('sheet').innerHTML = h; $('modal').classList.add('show'); }
+function closeModal() { $('modal').classList.remove('show'); }
+
+/* ── バーコード読み取り ── */
+let stream = null, detector = null, lastHit = { code: '', t: 0 }, loopOn = false;
+const FORMATS = ['ean_13', 'ean_8', 'upc_a', 'upc_e', 'code_128', 'code_39', 'qr_code'];
+
+/* アプリ内カメラで連続読み取り。
+ * Android（Chrome）は標準の BarcodeDetector、iPhone は jsQR（QR）＋ ZXing（JANなどのバーコード）で映像を読む */
+let scanCanvas = null, zxReader = null, frameNo = 0;
+async function startScan() {
+  $('scanner').classList.add('show');
+  $('scanMsg').textContent = 'バーコード・QRを枠に合わせてください';
+  const video = $('video');
+  try {
+    stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: 'environment', width: { ideal: 1280 }, height: { ideal: 720 } }, audio: false });
+    video.srcObject = stream; await video.play();
+    detector = null;
+    if ('BarcodeDetector' in window) {
+      try {
+        const sup = await BarcodeDetector.getSupportedFormats();
+        if (sup.indexOf('qr_code') >= 0) detector = new BarcodeDetector({ formats: FORMATS.filter(f => sup.indexOf(f) >= 0) });
+      } catch (e) {}
+    }
+    loopOn = true; detectLoop();
+  } catch (e) {
+    $('scanMsg').textContent = 'カメラが使えませんでした。カメラの使用を「許可」してください。だめな場合は下の「写真で読む」を押してください。';
+  }
+}
+function readFrame(video) {
+  const w = video.videoWidth, h = video.videoHeight;
+  if (!w || !h) return null;
+  const s = Math.min(1, 960 / Math.max(w, h));
+  if (!scanCanvas) scanCanvas = document.createElement('canvas');
+  scanCanvas.width = Math.round(w * s); scanCanvas.height = Math.round(h * s);
+  const ctx = scanCanvas.getContext('2d', { willReadFrequently: true });
+  ctx.drawImage(video, 0, 0, scanCanvas.width, scanCanvas.height);
+  if (window.jsQR) {
+    const d = ctx.getImageData(0, 0, scanCanvas.width, scanCanvas.height);
+    const r = jsQR(d.data, d.width, d.height, { inversionAttempts: 'dontInvert' });
+    if (r && r.data) return r.data;
+  }
+  if (window.ZXing && frameNo % 3 === 0) {        // バーコード（JAN）は3回に1回だけ試す（重いので）
+    try {
+      if (!zxReader) {
+        zxReader = new ZXing.MultiFormatReader();
+        const hints = new Map(); hints.set(ZXing.DecodeHintType.TRY_HARDER, true);
+        hints.set(ZXing.DecodeHintType.POSSIBLE_FORMATS, [ZXing.BarcodeFormat.EAN_13, ZXing.BarcodeFormat.EAN_8, ZXing.BarcodeFormat.UPC_A, ZXing.BarcodeFormat.CODE_128, ZXing.BarcodeFormat.CODE_39]);
+        zxReader.setHints(hints);
+      }
+      const bmp = new ZXing.BinaryBitmap(new ZXing.HybridBinarizer(new ZXing.HTMLCanvasElementLuminanceSource(scanCanvas)));
+      const r = zxReader.decode(bmp);
+      if (r) return r.getText();
+    } catch (e) {}
+  }
+  return null;
+}
+async function detectLoop() {
+  if (!loopOn) return;
+  frameNo++;
+  try {
+    const video = $('video');
+    if (detector) {
+      const r = await detector.detect(video);
+      if (r && r.length) onScan(r[0].rawValue);
+    } else {
+      const t = readFrame(video);
+      if (t) onScan(t);
+    }
+  } catch (e) {}
+  setTimeout(detectLoop, detector ? 200 : 120);
+}
+function stopScan() {
+  loopOn = false;
+  if (stream) { stream.getTracks().forEach(t => t.stop()); stream = null; }
+  $('scanner').classList.remove('show');
+}
+function onScan(raw) {
+  const code = parseCode(raw);
+  const now = Date.now();
+  if (code === lastHit.code && now - lastHit.t < 2000) return;   // 同じコードの連続読み取りを防ぐ
+  lastHit = { code: code, t: now };
+  if (navigator.vibrate) navigator.vibrate(60);
+  if (!prod(code)) { stopScan(); openRegister(code); return; }
+  if (['出庫', '入庫', '棚卸'].indexOf(tab) >= 0) {
+    addLine(code);
+    $('scanMsg').textContent = '✓ ' + label(prod(code)) + '（続けて読めます）';
+  } else { stopScan(); openItem(code); }
+}
+function photoScan() { $('photo').click(); }
+/* 写真から読む：スマホの写真は大きすぎて読めないことがあるので、何通りかの大きさに縮めて順に試す */
+function toCanvas(img, max) {
+  const w = img.naturalWidth, h = img.naturalHeight;
+  const s = Math.min(1, max / Math.max(w, h));
+  const c = document.createElement('canvas');
+  c.width = Math.round(w * s); c.height = Math.round(h * s);
+  c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
+  return c;
+}
+async function decodeImage(img) {
+  let sup = [];
+  if ('BarcodeDetector' in window) { try { sup = await BarcodeDetector.getSupportedFormats(); } catch (e) {} }
+  for (const max of [1000, 1600, 700, 2400]) {
+    const c = toCanvas(img, max);
+    if (window.jsQR) {                                   // QR専用（iPhoneでも動く）
+      const d = c.getContext('2d').getImageData(0, 0, c.width, c.height);
+      const r = jsQR(d.data, c.width, c.height, { inversionAttempts: 'attemptBoth' });
+      if (r && r.data) return r.data;
+    }
+    if (sup.length) {                                    // Android の標準機能（JANも読める）
+      try {
+        const r = await new BarcodeDetector({ formats: FORMATS.filter(x => sup.indexOf(x) >= 0) }).detect(c);
+        if (r.length) return r[0].rawValue;
+      } catch (e) {}
+    }
+    if (window.ZXing) {                                  // JANバーコード用
+      try {
+        const hints = new Map(); hints.set(ZXing.DecodeHintType.TRY_HARDER, true);
+        const res = await new ZXing.BrowserMultiFormatReader(hints).decodeFromImageUrl(c.toDataURL('image/jpeg', 0.92));
+        if (res) return res.getText();
+      } catch (e) {}
+    }
+  }
+  return null;
+}
+async function onPhoto(inp) {
+  const f = inp.files && inp.files[0]; inp.value = '';
+  if (!f) return;
+  const url = URL.createObjectURL(f);
+  busy(true);
+  try {
+    const img = new Image(); img.src = url; await img.decode();
+    const text = await decodeImage(img);
+    busy(false);
+    if (!text) throw new Error('none');
+    stopScan();
+    onScan(text);
+  } catch (e) {
+    busy(false);
+    toast('読み取れませんでした。QRが画面の真ん中に大きく写るように、近づいて撮ってください', 4500);
+  } finally { URL.revokeObjectURL(url); }
+}
+
+/* ── 棚札 ── */
+let lbSel = {};
+function openLabels() {
+  $('appView').style.display = 'none'; $('labelView').style.display = 'block';
+  $('lbCat').innerHTML = '<option value="">すべての分類</option>' + D.cats.map(c => '<option>' + c + '</option>').join('');
+  renderLabels();
+}
+function closeLabels() { $('labelView').style.display = 'none'; $('appView').style.display = 'block'; }
+function lbItems() { const c = $('lbCat').value; return D.products.filter(p => !c || p.cat === c); }
+function renderLabels() {
+  $('lbList').innerHTML = lbItems().map(p => '<label><input type="checkbox" ' + (lbSel[p.code] ? 'checked' : '') +
+    ' onchange="lbSel[\'' + esc(p.code) + '\']=this.checked"><span><b>' + esc(label(p)) + '</b><br><span class="sub">' + esc(p.code) + '　' + esc(p.cat) + '</span></span></label>').join('');
+}
+function lbAll(on) { lbItems().forEach(p => lbSel[p.code] = on); renderLabels(); }
+function printLabels() {
+  const items = D.products.filter(p => lbSel[p.code]);
+  if (!items.length) { toast('印刷する品目にチェックを入れてください'); return; }
+  $('printArea').innerHTML = items.map(p => {
+    const qr = qrcode(0, 'M');
+    qr.addData(INIT.url + '?item=' + encodeURIComponent(p.code));
+    qr.make();
+    return '<div class="lbl"><div class="qr">' + qr.createSvgTag({ cellSize: 4, margin: 0, scalable: true }) + '</div>' +
+      '<div class="tx"><div class="t1">' + esc(p.name) + '</div>' +
+      (p.color ? '<div class="t2">' + esc(p.color) + '</div>' : '') +
+      (p.model ? '<div class="t4">' + esc(p.model) + '</div>' : '') +
+      (p.loc ? '<div class="t4">保管：' + esc(p.loc) + '</div>' : '') +
+      '<div class="t3">' + esc(p.code) + '</div>' +
+      '<div class="t4">出し入れしたらQRを読んで登録</div></div></div>';
+  }).join('');
+  // 画面で確認してから印刷
+  $('pvPaper').innerHTML = $('printArea').innerHTML;
+  $('pvInfo').textContent = items.length + '枚（A4 約' + Math.ceil(items.length / 10) + '枚）。印刷設定は「倍率100%」「余白：デフォルト」で。';
+  $('preview').classList.add('show');
+}
+</script>
+</body>
+</html>
