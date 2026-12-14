@@ -3,67 +3,80 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1">
-<title>長野 在庫</title>
+<title>在庫管理｜長野事務所 カスタマー課</title>
+<meta name="theme-color" content="#141414">
+<link rel="apple-touch-icon" href="icon.png">
+<meta name="apple-mobile-web-app-title" content="長野在庫">
 <meta name="robots" content="noindex">
 <style>
-  :root { --navy:#1f4e79; --out:#c0392b; --in:#1e7e34; --cnt:#7d3c98; --bg:#f4f6f8; --line:#d9dee3; }
-  * { box-sizing:border-box; }
-  body { margin:0; font-family:"Hiragino Sans","Meiryo UI",Meiryo,sans-serif; background:var(--bg); color:#222; font-size:16px; }
-  header { position:sticky; top:0; z-index:10; background:var(--navy); color:#fff; padding:8px 10px; display:flex; gap:8px; align-items:center; }
-  header h1 { font-size:17px; margin:0; flex:1; white-space:nowrap; }
-  header select { font-size:15px; padding:6px; border-radius:6px; border:0; max-width:40vw; }
-  header button { background:#fff2; color:#fff; border:1px solid #fff8; border-radius:6px; padding:6px 10px; font-size:14px; }
-  nav { display:flex; background:#fff; border-bottom:1px solid var(--line); position:sticky; top:48px; z-index:9; }
-  nav button { flex:1; border:0; background:none; padding:12px 0; font-size:15px; font-weight:bold; color:#666; border-bottom:4px solid transparent; }
-  nav button.on[data-t="出庫"] { color:var(--out); border-color:var(--out); }
-  nav button.on[data-t="入庫"] { color:var(--in); border-color:var(--in); }
-  nav button.on[data-t="棚卸"] { color:var(--cnt); border-color:var(--cnt); }
-  nav button.on[data-t="在庫"], nav button.on[data-t="履歴"] { color:var(--navy); border-color:var(--navy); }
-  main { padding:10px; padding-bottom:120px; }
+  :root { --navy:#141414; --red:#c8102e; --out:#c8102e; --in:#1f5fbf; --cnt:#7b2fa0; --bg:#f3f3f1; --line:#e4e4e4; --hd:58px; }
+  * { box-sizing:border-box; -webkit-tap-highlight-color:transparent; }
+  body { margin:0; font-family:-apple-system,BlinkMacSystemFont,"Hiragino Sans","Hiragino Kaku Gothic ProN","Noto Sans JP","Meiryo UI",sans-serif; background:var(--bg); color:#1a1a1a; font-size:16px; letter-spacing:.02em; }
+  header { position:sticky; top:0; z-index:10; height:var(--hd); background:#141414; color:#fff; padding:0 12px; display:flex; gap:10px; align-items:center; border-bottom:3px solid var(--red); }
+  header .logo { height:24px; width:auto; flex:none; }
+  header .ttl { flex:1; min-width:0; line-height:1.15; padding-left:10px; border-left:1px solid #ffffff33; }
+  header .ttl .t1 { font-size:10px; color:#bdbdbd; letter-spacing:.02em; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+  header .ttl .t2 { font-size:16px; font-weight:700; white-space:nowrap; }
+  header .ttl small { font-size:9px; color:#777; font-weight:400; margin-left:4px; }
+  header h1 { display:none; }
+  header select { font-size:13px; padding:7px 8px; border-radius:18px; border:1px solid #444; background:#262626; color:#fff; max-width:34vw; flex:none; }
+  header button { background:#262626; color:#fff; border:1px solid #444; border-radius:18px; padding:7px 12px; font-size:13px; }
+  nav { display:flex; gap:6px; padding:8px 10px; background:#fff; border-bottom:1px solid var(--line); position:sticky; top:calc(var(--hd) + 3px); z-index:9; }
+  nav button { flex:1; border:0; background:#f1f1f1; padding:10px 0; font-size:15px; font-weight:700; color:#555; border-radius:10px; transition:background .15s; }
+  nav button.on { color:#fff; box-shadow:0 2px 6px #0002; }
+  nav button.on[data-t="出庫"] { background:var(--out); }
+  nav button.on[data-t="入庫"] { background:var(--in); }
+  nav button.on[data-t="棚卸"] { background:var(--cnt); }
+  nav button.on[data-t="在庫"], nav button.on[data-t="履歴"] { background:#141414; }
+  main { padding:12px; padding-bottom:130px; }
   .row { display:flex; gap:8px; align-items:center; }
-  .scanbtn { width:100%; font-size:19px; font-weight:bold; padding:16px; border-radius:10px; border:0; color:#fff; margin-bottom:10px; }
-  input[type=text], input[type=search], input[type=number], select.f { width:100%; font-size:17px; padding:10px; border:1px solid var(--line); border-radius:8px; background:#fff; }
-  .sugg { background:#fff; border:1px solid var(--line); border-radius:8px; margin-top:4px; max-height:50vh; overflow:auto; }
-  .sugg div { padding:10px; border-bottom:1px solid #eee; }
-  .sugg div:active { background:#eef; }
-  .card { background:#fff; border-radius:10px; padding:10px; margin:8px 0; box-shadow:0 1px 2px #0001; }
-  .nm { font-weight:bold; }
-  .sub { font-size:13px; color:#666; }
+  .scanbtn { width:100%; font-size:19px; font-weight:800; padding:18px; border-radius:14px; border:0; color:#fff; margin-bottom:12px; box-shadow:0 4px 14px #0002; letter-spacing:.05em; }
+  .scanbtn:active { transform:scale(.98); }
+  input[type=text], input[type=search], input[type=number], input[type=tel], select.f { width:100%; font-size:17px; padding:11px 12px; border:1px solid #dcdcdc; border-radius:10px; background:#fff; color:#1a1a1a; }
+  input:focus, select:focus { outline:2px solid #14141433; border-color:#141414; }
+  .sugg { background:#fff; border:1px solid var(--line); border-radius:12px; margin-top:6px; max-height:50vh; overflow:auto; box-shadow:0 4px 14px #0001; }
+  .sugg div { padding:12px; border-bottom:1px solid #f0f0f0; }
+  .sugg div:active { background:#f5f5f5; }
+  .card { background:#fff; border-radius:14px; padding:12px 14px; margin:10px 0; border:1px solid #ececec; box-shadow:0 1px 3px #0000000d; }
+  .card.row:active { background:#fafafa; }
+  .nm { font-weight:700; font-size:16px; }
+  .sub { font-size:12.5px; color:#777; }
   .qty { display:flex; align-items:center; gap:6px; }
-  .qty button { width:46px; height:46px; font-size:24px; border-radius:8px; border:1px solid var(--line); background:#fafafa; }
-  .qty input { width:80px; text-align:center; font-size:22px; font-weight:bold; padding:6px; }
-  .del { border:0; background:none; color:#999; font-size:22px; padding:4px 8px; }
-  .submit { position:fixed; left:0; right:0; bottom:0; padding:10px; background:#fff; border-top:1px solid var(--line); z-index:8; }
-  .submit button { width:100%; font-size:20px; font-weight:bold; padding:16px; border:0; border-radius:10px; color:#fff; }
-  .submit button:disabled { background:#bbb !important; }
-  .badge { display:inline-block; font-size:12px; padding:2px 6px; border-radius:4px; margin-left:4px; vertical-align:middle; }
-  .b-minus { background:#f4cccc; color:#900; } .b-order { background:#fce5cd; color:#a50; } .b-none { background:#fff2cc; color:#860; }
-  .stock { font-size:24px; font-weight:bold; text-align:right; min-width:60px; }
+  .qty button { width:48px; height:48px; font-size:24px; border-radius:12px; border:1px solid #dcdcdc; background:#fafafa; color:#1a1a1a; }
+  .qty input { width:84px; text-align:center; font-size:24px; font-weight:800; padding:6px; font-family:"Helvetica Neue",Arial,sans-serif; }
+  .del { border:0; background:none; color:#aaa; font-size:22px; padding:4px 8px; }
+  .submit { position:fixed; left:0; right:0; bottom:0; padding:10px 12px calc(10px + env(safe-area-inset-bottom)); background:#ffffffe6; -webkit-backdrop-filter:blur(10px); backdrop-filter:blur(10px); border-top:1px solid var(--line); z-index:8; }
+  .submit button { width:100%; font-size:20px; font-weight:800; padding:16px; border:0; border-radius:14px; color:#fff; letter-spacing:.1em; box-shadow:0 4px 14px #0002; }
+  .submit button:disabled { background:#c8c8c8 !important; box-shadow:none; }
+  .badge { display:inline-block; font-size:11px; font-weight:700; padding:2px 8px; border-radius:10px; margin-left:6px; vertical-align:middle; }
+  .b-minus { background:#fde2e4; color:#b00020; } .b-order { background:#fff1dc; color:#b35c00; } .b-none { background:#efefef; color:#666; }
+  .stock { font-size:28px; font-weight:800; text-align:right; min-width:60px; font-family:"Helvetica Neue",Arial,sans-serif; letter-spacing:0; }
   .diff { font-weight:bold; }
-  .empty { text-align:center; color:#999; padding:30px 0; }
+  .empty { text-align:center; color:#999; padding:40px 0; }
   .hist .cancel { opacity:.45; text-decoration:line-through; }
-  .tag { display:inline-block; color:#fff; border-radius:4px; padding:1px 6px; font-size:13px; font-weight:bold; }
-  .modal { position:fixed; inset:0; background:#0008; z-index:50; display:none; align-items:flex-end; justify-content:center; }
+  .tag { display:inline-block; color:#fff; border-radius:6px; padding:2px 8px; font-size:12px; font-weight:700; }
+  .modal { position:fixed; inset:0; background:#000a; z-index:50; display:none; align-items:flex-end; justify-content:center; }
   .modal.show { display:flex; }
-  .sheet { background:#fff; width:100%; max-width:560px; border-radius:14px 14px 0 0; padding:16px; max-height:92vh; overflow:auto; }
-  .sheet h2 { margin:0 0 8px; font-size:18px; }
-  .big3 { display:grid; grid-template-columns:1fr 1fr 1fr; gap:8px; margin-top:12px; }
-  .big3 button { padding:18px 0; font-size:19px; font-weight:bold; color:#fff; border:0; border-radius:10px; }
-  .btn2 { display:flex; gap:8px; margin-top:12px; }
-  .btn2 button { flex:1; padding:14px; font-size:17px; border-radius:10px; border:1px solid var(--line); background:#fff; }
-  .btn2 button.pri { background:var(--navy); color:#fff; border:0; }
+  .sheet { background:#fff; width:100%; max-width:560px; border-radius:20px 20px 0 0; padding:20px 16px calc(16px + env(safe-area-inset-bottom)); max-height:92vh; overflow:auto; border-top:4px solid var(--red); }
+  .sheet h2 { margin:0 0 8px; font-size:19px; }
+  .big3 { display:grid; grid-template-columns:1fr 1fr 1fr; gap:8px; margin-top:14px; }
+  .big3 button { padding:18px 0; font-size:19px; font-weight:800; color:#fff; border:0; border-radius:14px; box-shadow:0 3px 10px #0002; }
+  .btn2 { display:flex; gap:8px; margin-top:14px; }
+  .btn2 button { flex:1; padding:14px; font-size:17px; font-weight:700; border-radius:14px; border:1px solid #dcdcdc; background:#fff; color:#1a1a1a; }
+  .btn2 button.pri { background:#141414; color:#fff; border:0; }
   #scanner { position:fixed; inset:0; background:#000; z-index:60; display:none; flex-direction:column; }
   #scanner.show { display:flex; }
   #scanner video { flex:1; width:100%; object-fit:cover; }
-  #scanner .bar { padding:12px; display:flex; gap:8px; background:#000; }
-  #scanner .bar button { flex:1; padding:14px; font-size:16px; border-radius:8px; border:0; }
-  #scanner .msg { color:#fff; text-align:center; padding:8px; font-size:15px; }
-  #scanner .frame { position:absolute; left:50%; top:42%; width:min(70vw,45vh); height:min(70vw,45vh); transform:translate(-50%,-50%); border:3px solid #0f0; border-radius:10px; pointer-events:none; }
-  #toast { position:fixed; left:50%; top:70px; transform:translateX(-50%); background:#222d; color:#fff; padding:10px 16px; border-radius:20px; z-index:70; display:none; font-size:15px; max-width:90vw; }
-  #loading { position:fixed; inset:0; background:#fff8; z-index:80; display:flex; align-items:center; justify-content:center; font-size:18px; }
+  #scanner .bar { padding:12px 12px calc(12px + env(safe-area-inset-bottom)); display:flex; gap:8px; background:#000; }
+  #scanner .bar button { flex:1; padding:15px; font-size:16px; font-weight:700; border-radius:14px; border:0; }
+  #scanner .msg { color:#fff; text-align:center; padding:10px; font-size:14px; background:#000; }
+  #scanner .frame { position:absolute; left:50%; top:42%; width:min(70vw,45vh); height:min(70vw,45vh); transform:translate(-50%,-50%); border:3px solid #fff; border-radius:18px; pointer-events:none; box-shadow:0 0 0 100vmax #0007; }
+  #scanner .frame::after { content:""; position:absolute; left:8%; right:8%; top:50%; height:2px; background:var(--red); box-shadow:0 0 10px var(--red); }
+  #toast { position:fixed; left:50%; top:calc(var(--hd) + 60px); transform:translateX(-50%); background:#141414ee; color:#fff; padding:11px 18px; border-radius:22px; z-index:70; display:none; font-size:15px; max-width:90vw; box-shadow:0 6px 20px #0003; }
+  #loading { position:fixed; inset:0; background:#ffffffcc; z-index:80; display:flex; align-items:center; justify-content:center; font-size:16px; color:#555; }
   /* 棚札 */
   #labelView { display:none; }
-  .lb-tools { position:sticky; top:48px; background:#fff; padding:10px; border-bottom:1px solid var(--line); display:flex; gap:8px; flex-wrap:wrap; align-items:center; z-index:5; }
+  .lb-tools { position:sticky; top:calc(var(--hd) + 3px); background:#fff; padding:10px; border-bottom:1px solid var(--line); display:flex; gap:8px; flex-wrap:wrap; align-items:center; z-index:5; }
   .lb-list label { display:flex; gap:8px; padding:8px 10px; border-bottom:1px solid #eee; background:#fff; align-items:center; }
   .lb-list input { width:22px; height:22px; }
   #printArea { display:none; }
@@ -92,9 +105,9 @@
 </head>
 <body>
 <header>
-  <h1>長野 在庫 <small style="font-size:10px;opacity:.6">v13</small></h1>
+  <img class="logo" src="logo_white.png" alt="MUK TOKYO">
+  <div class="ttl"><div class="t1">長野事務所 カスタマー課</div><div class="t2">在庫管理<small>v14</small></div></div>
   <select id="staff"></select>
-  <button onclick="openLabels()">棚札</button>
 </header>
 <div id="appView">
   <nav id="tabs">
@@ -151,7 +164,7 @@
 /* データの出し入れは Google Apps Script（スプレッドシート「長野事務所 在庫管理（アプリ）」）が行う */
 const API = 'https://script.google.com/macros/s/AKfycbyLaQ8UHqYy1F4vcsEm8sj_kdA4UpGmzRoGv3RRUVLrSJQeS9TTzk06k-4r_uMY9pCbtw/exec';
 /* 新しい版があれば自動で読み直す（LINEやSafariに古い画面が残るのを防ぐ） */
-const VER = '13';
+const VER = '14';
 fetch('version.json?t=' + Date.now(), { cache: 'no-store' }).then(r => r.json()).then(j => {
   if (j && j.v && String(j.v) !== VER && sessionStorage.getItem('verTried') !== String(j.v)) {
     sessionStorage.setItem('verTried', String(j.v));
@@ -229,7 +242,7 @@ function onStart(d) {
   D = d;
   $('modal').onclick = function (ev) { if (ev.target === this) closeModal(); };
   const sel = $('staff');
-  sel.innerHTML = '<option value="">担当者を選択</option>' + D.staff.map(s => '<option>' + esc(s) + '</option>').join('');
+  sel.innerHTML = '<option value="">担当者</option>' + D.staff.map(s => '<option>' + esc(s) + '</option>').join('');
   sel.value = load('staff', '');
   sel.onchange = () => save('staff', sel.value);
   document.querySelectorAll('#tabs button').forEach(b => b.onclick = () => setTab(b.dataset.t));
@@ -325,7 +338,8 @@ function countTodo() {
 
 function renderStock() {
   const cats = [''].concat(D.cats);
-  let h = '<input type="search" id="q" placeholder="品名・色・コードで絞り込み" value="' + esc(query) + '" oninput="query=this.value;drawStockList()">';
+  let h = '<div class="row" style="margin-bottom:10px"><input type="search" id="q" style="flex:1" placeholder="品名・色・コードで絞り込み" value="' + esc(query) + '" oninput="query=this.value;drawStockList()">' +
+    '<button onclick="openLabels()" style="flex:none;padding:11px 14px;border-radius:10px;border:1px solid #dcdcdc;background:#fff;font-weight:700;font-size:14px">🏷 棚札</button></div>';
   h += '<div class="row" style="margin:8px 0;flex-wrap:wrap">' + cats.map(c =>
     '<button onclick="stockCat=\'' + c + '\';render()" style="padding:6px 12px;border-radius:16px;border:1px solid var(--line);background:' + (stockCat === c ? 'var(--navy);color:#fff' : '#fff') + '">' + (c || 'すべて') + '</button>').join('') + '</div>';
   const nMinus = D.products.filter(p => p.stock < 0).length, nOrder = D.products.filter(p => p.status === '要発注').length;
