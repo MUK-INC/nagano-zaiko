@@ -556,10 +556,10 @@ function onScan(raw) {
   lastHit = { code: code, t: now };
   if (navigator.vibrate) navigator.vibrate(60);
   if (!prod(code)) { stopScan(); openRegister(code); return; }
+  stopScan();                                   // 読めたらカメラを閉じて画面を切り替える
   if (['出庫', '入庫', '棚卸'].indexOf(tab) >= 0) {
     addLine(code);
-    $('scanMsg').textContent = '✓ ' + label(prod(code)) + '（続けて読めます）';
-  } else { stopScan(); openItem(code); }
+  } else { openItem(code); }
 }
 function photoScan() { $('photo').click(); }
 /* 写真から読む：スマホの写真は大きすぎて読めないことがあるので、何通りかの大きさに縮めて順に試す */
