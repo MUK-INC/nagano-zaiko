@@ -92,7 +92,7 @@
 </head>
 <body>
 <header>
-  <h1>長野 在庫</h1>
+  <h1>長野 在庫 <small style="font-size:10px;opacity:.6">v12</small></h1>
   <select id="staff"></select>
   <button onclick="openLabels()">棚札</button>
 </header>
@@ -481,11 +481,12 @@ const FORMATS = ['ean_13', 'ean_8', 'upc_a', 'upc_e', 'code_128', 'code_39', 'qr
 
 /* アプリ内カメラで連続読み取り。
  * Android（Chrome）は標準の BarcodeDetector、iPhone は jsQR（QR）＋ ZXing（JANなどのバーコード）で映像を読む */
-let scanCanvas = null, zxReader = null, frameNo = 0;
+let scanCanvas = null, zxReader = null, frameNo = 0, scanErr = '';
 async function startScan() {
   $('scanner').classList.add('show');
   $('scanMsg').textContent = 'バーコード・QRを枠に合わせてください';
   const video = $('video');
+  frameNo = 0; scanErr = ''; lastHit = { code: '', t: 0 };
   try {
     stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: 'environment', width: { ideal: 1280 }, height: { ideal: 720 } }, audio: false });
     video.srcObject = stream; await video.play();
@@ -510,10 +511,14 @@ function readFrame(video) {
   const ctx = scanCanvas.getContext('2d', { willReadFrequently: true });
   ctx.drawImage(video, 0, 0, scanCanvas.width, scanCanvas.height);
   if (window.jsQR) {
-    const d = ctx.getImageData(0, 0, scanCanvas.width, scanCanvas.height);
-    const r = jsQR(d.data, d.width, d.height, { inversionAttempts: 'dontInvert' });
-    if (r && r.data) return r.data;
-  }
+    const W = scanCanvas.width, H = scanCanvas.height, sz = Math.round(Math.min(W, H) * 0.8);
+    const boxes = frameNo % 2 ? [[(W - sz) >> 1, (H - sz) >> 1, sz, sz]] : [[0, 0, W, H]];   // 枠の中 と 全体 を交互に
+    for (const b of boxes) {
+      const d = ctx.getImageData(b[0], b[1], b[2], b[3]);
+      const r = jsQR(d.data, d.width, d.height, { inversionAttempts: 'attemptBoth' });
+      if (r && r.data) return r.data;
+    }
+  } else if (frameNo % 10 === 0) scanErr = 'jsQR未読込';
   if (window.ZXing && frameNo % 3 === 0) {        // バーコード（JAN）は3回に1回だけ試す（重いので）
     try {
       if (!zxReader) {
@@ -532,17 +537,17 @@ function readFrame(video) {
 async function detectLoop() {
   if (!loopOn) return;
   frameNo++;
-  try {
-    const video = $('video');
-    if (detector) {
-      const r = await detector.detect(video);
-      if (r && r.length) onScan(r[0].rawValue);
-    } else {
-      const t = readFrame(video);
-      if (t) onScan(t);
-    }
-  } catch (e) {}
-  setTimeout(detectLoop, detector ? 200 : 120);
+  const video = $('video');
+  let t = null;
+  if (detector) {
+    try { const r = await detector.detect(video); if (r && r.length) t = r[0].rawValue; }
+    catch (e) { detector = null; }               // 標準の読み取りが使えない機種は jsQR に切り替える
+  } else {
+    try { t = readFrame(video); } catch (e) { scanErr = String(e && e.message || e); }
+  }
+  if (t) { try { onScan(t); } catch (e) { toast('エラー：' + (e && e.message || e), 5000); stopScan(); } return; }
+  if (frameNo % 10 === 0) $('scanMsg').textContent = 'バーコード・QRを枠に合わせてください（' + (detector ? '標準' : 'jsQR') + ' ' + video.videoWidth + '×' + video.videoHeight + ' ' + frameNo + (scanErr ? ' ' + scanErr : '') + '）';
+  if (loopOn) setTimeout(detectLoop, detector ? 200 : 120);
 }
 function stopScan() {
   loopOn = false;
