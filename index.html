@@ -92,7 +92,7 @@
 </head>
 <body>
 <header>
-  <h1>長野 在庫 <small style="font-size:10px;opacity:.6">v12</small></h1>
+  <h1>長野 在庫 <small style="font-size:10px;opacity:.6">v13</small></h1>
   <select id="staff"></select>
   <button onclick="openLabels()">棚札</button>
 </header>
@@ -150,6 +150,15 @@
 <script>
 /* データの出し入れは Google Apps Script（スプレッドシート「長野事務所 在庫管理（アプリ）」）が行う */
 const API = 'https://script.google.com/macros/s/AKfycbyLaQ8UHqYy1F4vcsEm8sj_kdA4UpGmzRoGv3RRUVLrSJQeS9TTzk06k-4r_uMY9pCbtw/exec';
+/* 新しい版があれば自動で読み直す（LINEやSafariに古い画面が残るのを防ぐ） */
+const VER = '13';
+fetch('version.json?t=' + Date.now(), { cache: 'no-store' }).then(r => r.json()).then(j => {
+  if (j && j.v && String(j.v) !== VER && sessionStorage.getItem('verTried') !== String(j.v)) {
+    sessionStorage.setItem('verTried', String(j.v));
+    const q = new URLSearchParams(location.search); q.set('v', j.v);
+    location.replace(location.pathname + '?' + q.toString());
+  }
+}).catch(() => {});
 const INIT = { code: new URLSearchParams(location.search).get('item') || '', url: location.origin + location.pathname };
 const COLOR = { '出庫':'var(--out)', '入庫':'var(--in)', '棚卸':'var(--cnt)' };
 let D = null;
